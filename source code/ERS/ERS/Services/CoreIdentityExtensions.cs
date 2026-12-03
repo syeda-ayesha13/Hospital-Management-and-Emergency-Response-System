@@ -38,6 +38,11 @@ public static class CoreIdentityExtensions
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IPatientService, PatientService>();
 
+        services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+        services.AddScoped<IDepartmentService, DepartmentService>();
+        services.AddScoped<IStaffRepository, StaffRepository>();
+        services.AddScoped<IStaffService, StaffService>();
+
         services.AddHostedService<AdminSeedHostedService>();
 
         services
