@@ -8,7 +8,7 @@ namespace ERS.DTOs;
 /// Blank strings are stored as NULL. Fields that are provided must still be valid.
 /// </summary>
 public sealed record CreateTemporaryPatientDto(
-    [property: StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string? FirstName = null,
-    [property: StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string? LastName = null,
-    [property: RegularExpression(ValidationPatterns.Gender)] string? Gender = null,
-    [property: RegularExpression(ValidationPatterns.PhoneNumber)] string? ContactNo = null);
+    [StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string? FirstName = null,
+    [StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string? LastName = null,
+    [RegularExpression(ValidationPatterns.Gender)] string? Gender = null,
+    [RegularExpression(ValidationPatterns.PhoneNumber)] string? ContactNo = null);

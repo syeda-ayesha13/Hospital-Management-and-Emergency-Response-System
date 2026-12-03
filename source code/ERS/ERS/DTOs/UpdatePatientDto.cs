@@ -7,9 +7,9 @@ namespace ERS.DTOs;
 /// temporary, a successful update makes the patient permanent.
 /// </summary>
 public sealed record UpdatePatientDto(
-    [property: Required, StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string FirstName,
-    [property: Required, StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string LastName,
-    [property: Required, RegularExpression(ValidationPatterns.Gender)] string Gender,
-    [property: Required] DateOnly? DateOfBirth,
-    [property: Required, RegularExpression(ValidationPatterns.PhoneNumber)] string ContactNo,
-    [property: Required, StringLength(200, MinimumLength = 1)] string Address);
+    [Required, StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string FirstName,
+    [Required, StringLength(50), RegularExpression(ValidationPatterns.PersonName)] string LastName,
+    [Required, RegularExpression(ValidationPatterns.Gender)] string Gender,
+    [Required] DateOnly? DateOfBirth,
+    [Required, RegularExpression(ValidationPatterns.PhoneNumber)] string ContactNo,
+    [Required, StringLength(200, MinimumLength = 1)] string Address);
