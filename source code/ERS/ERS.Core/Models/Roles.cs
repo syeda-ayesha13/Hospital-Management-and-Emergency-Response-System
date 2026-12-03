@@ -14,4 +14,7 @@ public static class Roles
 
     /// <summary>Roles that may register and update patients.</summary>
     public const string PatientWriterRoles = Admin + "," + Receptionist;
+
+    /// <summary>Roles that may read staff shifts.</summary>
+    public const string ShiftReaderRoles = Admin + "," + Doctor + "," + Nurse;
 }
