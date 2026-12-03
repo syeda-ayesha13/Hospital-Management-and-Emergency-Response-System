@@ -1,6 +1,23 @@
 @ERS_HostAddress = http://localhost:5266
 
-GET {{ERS_HostAddress}}/weatherforecast/
+### List all appointments
+GET {{ERS_HostAddress}}/api/appointments
 Accept: application/json
 
-###
+### Book an appointment
+POST {{ERS_HostAddress}}/api/appointments
+Content-Type: application/json
+
+{
+  "patientId": 1057,
+  "doctorId": 1027,
+  "reason": "Back Pain",
+  "appointmentDate": "2026-12-10T10:00:00",
+  "paymentAmount": 2000,
+  "paymentMode": "Card",
+  "mode": "Online"
+}
+
+### Get appointment summary KPIs
+GET {{ERS_HostAddress}}/api/appointments/summary
+Accept: application/json
