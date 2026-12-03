@@ -42,6 +42,8 @@ public static class CoreIdentityExtensions
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IStaffRepository, StaffRepository>();
         services.AddScoped<IStaffService, StaffService>();
+        services.AddScoped<IShiftRepository, ShiftRepository>();
+        services.AddScoped<IShiftService, ShiftService>();
 
         services.AddHostedService<AdminSeedHostedService>();
 
