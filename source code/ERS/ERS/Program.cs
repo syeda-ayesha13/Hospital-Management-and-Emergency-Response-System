@@ -1,3 +1,4 @@
+using ERS.Services;
 
 namespace ERS
 {
@@ -14,6 +15,9 @@ namespace ERS
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
+            // Core & Identity module: JWT authentication, users, patients, staff, departments, shifts
+            builder.Services.AddCoreIdentityModule(builder.Configuration);
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -25,6 +29,7 @@ namespace ERS
 
             app.UseHttpsRedirection();
 
+            app.UseCoreIdentityModule();   // exception middleware + JWT authentication (before UseAuthorization)
             app.UseAuthorization();
 
 

@@ -58,6 +58,9 @@ public static class CoreIdentityExtensions
             });
         services.AddAuthorization();
 
+        // Swagger: "Authorize" button for the JWT (adds to the existing AddSwaggerGen in Program.cs)
+        services.ConfigureSwaggerGen(options => options.AddJwtBearerSecurity());
+
         return services;
     }
 
