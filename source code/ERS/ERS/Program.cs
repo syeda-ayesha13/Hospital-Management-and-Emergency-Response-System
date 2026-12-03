@@ -16,6 +16,7 @@ namespace ERS
                 .AddJsonOptions(options =>
                     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             builder.Services.AddSingleton<IAppointmentService, AppointmentService>();
+            builder.Services.AddSingleton<IMedicalRecordService, MedicalRecordService>();
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();

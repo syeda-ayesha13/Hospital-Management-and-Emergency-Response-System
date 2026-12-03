@@ -21,3 +21,28 @@ Content-Type: application/json
 ### Get appointment summary KPIs
 GET {{ERS_HostAddress}}/api/appointments/summary
 Accept: application/json
+
+### List all medical records
+GET {{ERS_HostAddress}}/api/medical-records
+Accept: application/json
+
+### Create a medical record
+POST {{ERS_HostAddress}}/api/medical-records
+Content-Type: application/json
+
+{
+  "patientId": 1057,
+  "doctorId": 1027,
+  "visitDate": "2026-12-03",
+  "weightKg": 62.89,
+  "heightCm": 156.21,
+  "bloodPressure": "120/80",
+  "temperatureF": 98.46,
+  "diagnosis": "Lumbar Strain",
+  "treatment": "Physical Therapy, NSAIDs",
+  "nextVisit": "2026-12-20"
+}
+
+### Get medical record summary KPIs
+GET {{ERS_HostAddress}}/api/medical-records/summary
+Accept: application/json
