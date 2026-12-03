@@ -35,6 +35,9 @@ public static class CoreIdentityExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ICurrentUser, CurrentUser>();
 
+        services.AddScoped<IPatientRepository, PatientRepository>();
+        services.AddScoped<IPatientService, PatientService>();
+
         services.AddHostedService<AdminSeedHostedService>();
 
         services
