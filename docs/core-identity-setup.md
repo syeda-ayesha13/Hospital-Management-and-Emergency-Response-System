@@ -37,3 +37,32 @@ Other developers use their own secrets; nobody shares a key or a password throug
 ## Token claims
 `userId`, `username`, `role`, and `doctorId` / `nurseId` for linked Doctor and Nurse accounts.
 Tokens expire after `Jwt:ExpiryMinutes` (UTC).
+
+## Running the API
+```powershell
+dotnet run --project "source code/ERS/ERS/ERS.csproj"
+```
+Open `/swagger`, call `POST /api/auth/login` with the seeded Admin, click **Authorize** and paste the token.
+The project targets .NET 8. If only a newer runtime is installed, set `$env:DOTNET_ROLL_FORWARD = "Major"` first
+(or install the .NET 8 ASP.NET Core runtime).
+
+| Area | Routes | Roles |
+|---|---|---|
+| Auth | `POST /api/auth/login` | public |
+| Users | `GET/POST /api/users` | Admin |
+| Patients | `GET /api/patients`, `GET /api/patients/{id}` | all five (role-based view) |
+| | `POST /api/patients`, `PUT /api/patients/{id}` | Admin, Receptionist |
+| Staff | `GET /api/staff/{doctors,nurses,helpers}[/{id}]` | all five (contactNo: Admin, EmergencyCoordinator) |
+| Departments | `GET /api/departments[/{id}]` | all five |
+| Shifts | `GET /api/staff/shifts` | Admin, Doctor, Nurse |
+| | `POST /api/staff/shifts` | Admin |
+
+## Tests
+```powershell
+dotnet test "source code/ERS/ERS.slnx"
+```
+Database tests are skipped unless `HMERS_TEST_CONNECTION` points at a **throw-away copy** of HMERS
+(they add patients and shifts). Never point it at the team's working database.
+```powershell
+$env:HMERS_TEST_CONNECTION = 'Server=localhost\SQLEXPRESS01;Database=HMERS_ApiTest;Trusted_Connection=True;TrustServerCertificate=True;'
+```
