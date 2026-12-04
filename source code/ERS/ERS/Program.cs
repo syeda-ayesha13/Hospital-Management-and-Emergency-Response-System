@@ -1,4 +1,5 @@
-
+using ERS.Data;
+using Microsoft.EntityFrameworkCore;
 namespace ERS
 {
     public class Program
@@ -6,6 +7,11 @@ namespace ERS
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.Services.AddDbContext<HmersDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("HMERS")
+    ));
+
 
             // Add services to the container.
 
@@ -14,7 +20,19 @@ namespace ERS
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
+            builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("AllowFrontend", policy =>
+        {
+            policy
+                .WithOrigins("http://localhost:5173")
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        }   )  ;
+});
+
             var app = builder.Build();
+            app.UseCors("AllowFrontend");
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
