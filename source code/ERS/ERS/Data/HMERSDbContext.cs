@@ -173,7 +173,12 @@ namespace ERS.Data
                         .HasColumnName("completed_At")
                         .HasColumnType("datetime2");
                 });
-
+            modelBuilder.Entity<EmergencyRequest>()
+                .Property(e => e.RequestStatus)
+                .HasColumnName("request_Status");
+            modelBuilder.Entity<EmergencyRequest>()
+            .Property(e => e.EmergencyId)
+            .HasColumnName("emergency_Id");
             modelBuilder.Entity<EmergencyStatusHistory>(entity =>
             {
                 entity.ToTable("EmergencyStatusHistory");

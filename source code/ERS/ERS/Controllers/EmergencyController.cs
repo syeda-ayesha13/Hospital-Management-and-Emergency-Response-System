@@ -1,11 +1,13 @@
 ﻿
 using ERS.Core.Algorithms;
-using ERS.Data;
-using ERS.DTOs;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using ERS.Core.DataStructures;
 using ERS.Core.Models;
+using ERS.Data;
+using ERS.DTOs;
+using ERS.Services;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 namespace ERS.Controllers
 {
     [ApiController]
@@ -14,13 +16,16 @@ namespace ERS.Controllers
     {
         private readonly HMERSDbContext _context;
         private readonly EmergencyQueue _emergencyQueue;
+        private readonly EmergencyPatientService _patientService;
 
         public EmergencyController(
             HMERSDbContext context,
-            EmergencyQueue emergencyQueue)
+            EmergencyQueue emergencyQueue,
+            EmergencyPatientService patientService)
         {
             _context = context;
             _emergencyQueue = emergencyQueue;
+            _patientService = patientService;
         }
 
         [HttpGet]
@@ -68,13 +73,57 @@ namespace ERS.Controllers
             });
         }
 
+        [HttpGet("requests")]
+        public async Task<IActionResult> GetEmergencyRequests(
+    int page = 1,
+    int pageSize = 20,
+    CancellationToken ct = default)
+        {
+            if (page < 1 || pageSize < 1)
+                return BadRequest("Page and page size must be positive.");
 
+            pageSize = Math.Min(pageSize, 100);
+
+            var query = _context.EmergencyRequests
+            .AsNoTracking()
+            .Where(r => r.EmergencyId == null)
+            .OrderByDescending(r => r.ReportedAt);
+
+            var totalRecords = await query.CountAsync(ct);
+
+            var requests = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(r => new
+                {
+                    r.RequestId,
+                    r.PatientId,
+                    r.ReporterName,
+                    r.ContactNo,
+                    r.LocationId,
+                    r.ReportedAt,
+                    r.RequestStatus,
+                    r.EmergencyId
+                })
+                .ToListAsync(ct);
+
+            return Ok(new
+            {
+                page,
+                pageSize,
+                totalRecords,
+                totalPages = (int)Math.Ceiling(
+                    (double)totalRecords / pageSize),
+                data = requests
+            });
+        }
         [HttpPost("requests")]
         public async Task<IActionResult> CreateEmergencyRequest(
-            [FromBody] EmergencyRequestDto request)
+            [FromBody] EmergencyRequestDto request,
+            CancellationToken ct)
         {
-            if (request.PatientId <= 0 || request.LocationId <= 0)
-                return BadRequest("Valid Patient ID and Location ID are required.");
+            if (request.LocationId <= 0)
+                return BadRequest("Valid Location ID is required.");
 
             if (string.IsNullOrWhiteSpace(request.ReporterName))
                 return BadRequest("Reporter name is required.");
@@ -86,35 +135,160 @@ namespace ERS.Controllers
                 request.Longitude < -180 || request.Longitude > 180)
                 return BadRequest("Invalid latitude or longitude.");
 
-            var emergencyRequest = new EmergencyRequest
-            {
-                PatientId = request.PatientId,
-                ReporterName = request.ReporterName.Trim(),
-                ContactNo = request.ContactNo,
-                LocationId = request.LocationId,
-                Latitude = request.Latitude,
-                Longitude = request.Longitude,
-                ReportedAt = DateTime.Now
-            };
-
-            _context.EmergencyRequests.Add(emergencyRequest);
+            int patientId;
 
             try
             {
-                await _context.SaveChangesAsync();
+                // Existing patient
+                if (request.PatientId.HasValue && request.PatientId.Value > 0)
+                {
+                    if (request.NewPatient != null)
+                        return BadRequest(
+                            "Provide either an existing Patient ID or new patient details.");
+
+                    patientId = request.PatientId.Value;
+                }
+                // Create temporary patient
+                else if (request.NewPatient != null)
+                {
+                    var patientDto = request.NewPatient with
+                    {
+                        ContactNo = request.ContactNo.ToString()
+                    };
+
+                    patientId = await _patientService.CreateTemporaryAsync(
+                        patientDto, ct);
+                }
+                else
+                {
+                    return BadRequest(
+                        "Provide an existing Patient ID or new patient details.");
+                }
+
+                var emergencyRequest = new EmergencyRequest
+                {
+                    RequestStatus = "Submitted",
+                    PatientId = patientId,
+                    ReporterName = request.ReporterName.Trim(),
+                    ContactNo = request.ContactNo,
+                    LocationId = request.LocationId,
+                    Latitude = request.Latitude,
+                    Longitude = request.Longitude,
+                    ReportedAt = DateTime.Now
+                };
+
+                _context.EmergencyRequests.Add(emergencyRequest);
+                await _context.SaveChangesAsync(ct);
+
+                return Ok(new
+                {
+                    message = "Emergency request submitted successfully.",
+                    requestId = emergencyRequest.RequestId,
+                    patientId,
+                    reportedAt = emergencyRequest.ReportedAt
+                });
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (DbUpdateException ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.GetBaseException().Message
+                });
+            }
+        }
+
+        [HttpPost("requests/{requestId}/triage")]
+        public async Task<IActionResult> TriageEmergencyRequest(
+    int requestId,
+    [FromBody] TriageEmergencyRequestDto request,
+    CancellationToken ct)
+        {
+            if (request.SeverityLevel < 1 || request.SeverityLevel > 5)
+                return BadRequest("Severity must be between 1 and 5.");
+
+            if (string.IsNullOrWhiteSpace(request.EmergencyType) ||
+                string.IsNullOrWhiteSpace(request.ArrivalMode))
+                return BadRequest("Emergency type and arrival mode are required.");
+
+            var emergencyRequest = await _context.EmergencyRequests
+                .FirstOrDefaultAsync(r => r.RequestId == requestId, ct);
+
+            if (emergencyRequest == null)
+                return NotFound("Emergency request not found.");
+
+            if (emergencyRequest.EmergencyId.HasValue)
+                return Conflict("This request has already been converted.");
+
+            var reportedAt = DateTime.Now;
+
+            var priorityScore = PriorityCalculator.Calculate(
+                request.SeverityLevel, 0, 0);
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(ct);
+
+            try
+            {
+                var emergency = new EmergencyRecord
+                {
+                    PatientId = emergencyRequest.PatientId,
+                    LocationId = emergencyRequest.LocationId,
+                    EmergencyType = request.EmergencyType.Trim(),
+                    SeverityLevel = request.SeverityLevel,
+                    PriorityScore = priorityScore,
+                    RequiredUnitType = request.RequiredUnitType,
+                    ArrivalMode = request.ArrivalMode.Trim(),
+                    ReportedAt = reportedAt,
+                    Status = "Pending"
+                };
+
+                _context.Emergencies.Add(emergency);
+
+                await _context.SaveChangesAsync(ct);
+
+                _context.EmergencyStatusHistories.Add(
+                    new EmergencyStatusHistory
+                    {
+                        EmergencyId = emergency.EmergencyId,
+                        Status = "Pending",
+                        RecordedAt = reportedAt
+                    });
+
+                emergencyRequest.EmergencyId = emergency.EmergencyId;
+                emergencyRequest.RequestStatus = "UnderTriage";
+
+                await _context.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+
+                var entry = new ErEntry(
+                    emergency.EmergencyId,
+                    emergency.PatientId,
+                    emergency.PriorityScore,
+                    emergency.SeverityLevel,
+                    emergency.ReportedAt
+                );
+
+                _emergencyQueue.Enqueue(entry);
+
+                return Ok(new
+                {
+                    message = "Emergency request converted successfully.",
+                    requestId = emergencyRequest.RequestId,
+                    emergencyId = emergency.EmergencyId,
+                    priorityScore,
+                    status = emergency.Status
+                });
             }
             catch (DbUpdateException)
             {
+                await transaction.RollbackAsync(ct);
                 return BadRequest(
-                    "Could not save request. Check that the Patient ID and Location ID exist.");
+                    "Could not convert request. Check the related patient and location records.");
             }
-
-            return Ok(new
-            {
-                message = "Emergency request submitted successfully.",
-                requestId = emergencyRequest.RequestId,
-                reportedAt = emergencyRequest.ReportedAt
-            });
         }
 
         [HttpGet("db-test")]

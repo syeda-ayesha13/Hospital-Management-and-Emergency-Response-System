@@ -1,8 +1,9 @@
-using ERS.Data;
-using Microsoft.EntityFrameworkCore;
 using ERS.Core.DataStructures;
-using ERS.Core.Services;
 using ERS.Core.Models;
+using ERS.Core.Services;
+using ERS.Data;
+using ERS.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace ERS
 {
@@ -35,9 +36,12 @@ namespace ERS
                 });
             });
 
+            // Patient integration
+            builder.Services.AddScoped<IDbConnectionFactory, SqlConnectionFactory>();
+            builder.Services.AddScoped<IPatientRepository, PatientRepository>();
+            builder.Services.AddScoped<EmergencyPatientService>();
             // Controllers
             builder.Services.AddControllers();
-
             // Swagger
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
