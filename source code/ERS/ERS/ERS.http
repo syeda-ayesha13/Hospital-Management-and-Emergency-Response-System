@@ -46,3 +46,28 @@ Content-Type: application/json
 ### Get medical record summary KPIs
 GET {{ERS_HostAddress}}/api/medical-records/summary
 Accept: application/json
+
+### List all surgery records
+GET {{ERS_HostAddress}}/api/surgery-records
+Accept: application/json
+
+### Create a surgery record
+POST {{ERS_HostAddress}}/api/surgery-records
+Content-Type: application/json
+
+{
+  "patientId": 1438,
+  "surgeonId": 1164,
+  "surgeryType": "Otolaryngologic (ENT) Surgery",
+  "surgeryDate": "2026-12-03",
+  "startTime": "14:30:00",
+  "endTime": "15:15:00",
+  "roomNo": 291,
+  "nurseId": 3350,
+  "helperId": 8642,
+  "notes": "Recovered"
+}
+
+### Get surgery record summary KPIs
+GET {{ERS_HostAddress}}/api/surgery-records/summary
+Accept: application/json
