@@ -1,4 +1,5 @@
-﻿using System.Data.Common;
+
+using System.Data.Common;
 
 namespace ERS.Data;
 
@@ -30,9 +31,13 @@ public sealed class PatientRepository : IPatientRepository
         return await cmd.ExecuteScalarAsync(ct) is not null;
     }
 
-    public async Task<IReadOnlyList<PatientRecord>> GetManyAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    public async Task<IReadOnlyList<PatientRecord>> GetManyAsync(
+        IReadOnlyCollection<int> ids, CancellationToken ct = default)
     {
-        if (ids.Count == 0) return Array.Empty<PatientRecord>();
+        if (ids.Count == 0)
+        {
+            return Array.Empty<PatientRecord>();
+        }
 
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = conn.CreateCommand();
@@ -67,6 +72,7 @@ public sealed class PatientRepository : IPatientRepository
 
         var items = new List<PatientRecord>();
         var total = 0;
+
         await using (var reader = await cmd.ExecuteReaderAsync(ct))
         {
             while (await reader.ReadAsync(ct))
@@ -78,6 +84,7 @@ public sealed class PatientRepository : IPatientRepository
 
         if (items.Count == 0 && page > 1)
         {
+            // Past the last page: count separately.
             cmd.CommandText = $"SELECT COUNT(*) FROM dbo.Patients {where}";
             total = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
         }
@@ -85,10 +92,13 @@ public sealed class PatientRepository : IPatientRepository
         return (items, total);
     }
 
-    public async Task<int?> CreatePermanentAsync(PatientValues values, CancellationToken ct = default)
+    public async Task<int?> CreatePermanentAsync(
+        PatientValues values, CancellationToken ct = default)
     {
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = conn.CreateCommand();
+
+        // Prevent simultaneous duplicate registrations.
         cmd.CommandText = """
             SET XACT_ABORT ON;
             DECLARE @out TABLE (id INT);
@@ -101,12 +111,14 @@ public sealed class PatientRepository : IPatientRepository
             COMMIT TRANSACTION;
             SELECT id FROM @out;
             """;
+
         AddValues(cmd, values);
         var result = await cmd.ExecuteScalarAsync(ct);
         return result is null or DBNull ? null : Convert.ToInt32(result);
     }
 
-    public async Task<int> CreateTemporaryAsync(PatientValues values, CancellationToken ct = default)
+    public async Task<int> CreateTemporaryAsync(
+        PatientValues values, CancellationToken ct = default)
     {
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = conn.CreateCommand();
@@ -117,7 +129,8 @@ public sealed class PatientRepository : IPatientRepository
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
     }
 
-    public async Task<bool> UpdateAsync(int id, PatientValues values, CancellationToken ct = default)
+    public async Task<bool> UpdateAsync(
+        int id, PatientValues values, CancellationToken ct = default)
     {
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = conn.CreateCommand();
@@ -139,12 +152,16 @@ public sealed class PatientRepository : IPatientRepository
         cmd.AddText("@a", v.Address);
     }
 
-    private static async Task<IReadOnlyList<PatientRecord>> ReadAllAsync(DbCommand cmd, CancellationToken ct)
+    private static async Task<IReadOnlyList<PatientRecord>> ReadAllAsync(
+        DbCommand cmd, CancellationToken ct)
     {
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var list = new List<PatientRecord>();
+
         while (await reader.ReadAsync(ct))
+        {
             list.Add(Map(reader));
+        }
 
         return list;
     }

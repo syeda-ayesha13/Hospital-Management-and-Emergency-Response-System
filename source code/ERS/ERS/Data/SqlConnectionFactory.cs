@@ -1,4 +1,5 @@
-﻿using System.Data.Common;
+
+using System.Data.Common;
 using Microsoft.Data.SqlClient;
 
 namespace ERS.Data;
@@ -11,9 +12,12 @@ public sealed class SqlConnectionFactory : IDbConnectionFactory
     {
         var cs = configuration.GetConnectionString("HMERS");
 
-        if (string.IsNullOrWhiteSpace(cs))
+        if (string.IsNullOrWhiteSpace(cs) ||
+            cs.Contains("YOUR_SERVER", StringComparison.OrdinalIgnoreCase))
+        {
             throw new InvalidOperationException(
                 "ConnectionStrings:HMERS is not configured.");
+        }
 
         _connectionString = cs;
     }
@@ -22,7 +26,16 @@ public sealed class SqlConnectionFactory : IDbConnectionFactory
         CancellationToken ct = default)
     {
         var connection = new SqlConnection(_connectionString);
-        await connection.OpenAsync(ct);
-        return connection;
+
+        try
+        {
+            await connection.OpenAsync(ct);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
     }
 }

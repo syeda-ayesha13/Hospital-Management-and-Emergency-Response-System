@@ -12,12 +12,14 @@ namespace ERS
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+
             // Emergency route services
             builder.Services.AddSingleton<Graph>();
             builder.Services.AddSingleton<RouteService>();
             builder.Services.AddSingleton<AmbulanceAssignmentService>();
             builder.Services.AddSingleton<EmergencyQueue>();
             builder.Services.AddSingleton<EmergencyTriageService>();
+
             // Database connection
             builder.Services.AddDbContext<HMERSDbContext>(options =>
                 options.UseSqlServer(
@@ -40,15 +42,18 @@ namespace ERS
             builder.Services.AddScoped<IDbConnectionFactory, SqlConnectionFactory>();
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<EmergencyPatientService>();
-            // Controllers
+
+            // Controllers and Swagger
             builder.Services.AddControllers();
-            // Swagger
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
+            // Member 1: Core Identity and JWT
+            builder.Services.AddCoreIdentityModule(builder.Configuration);
+
             var app = builder.Build();
 
-            // Temporary sample road network for testing
+            // Temporary sample road network
             var graph = app.Services.GetRequiredService<Graph>();
 
             graph.AddUndirectedRoad(1, 2, 4);
@@ -58,7 +63,7 @@ namespace ERS
             graph.AddUndirectedRoad(3, 4, 8);
             graph.AddUndirectedRoad(4, 5, 2);
 
-            // Load pending emergencies into the priority queue
+            // Load pending emergencies into priority queue
             using (var scope = app.Services.CreateScope())
             {
                 var dbContext = scope.ServiceProvider
@@ -96,6 +101,9 @@ namespace ERS
             app.UseHttpsRedirection();
 
             app.UseCors("AllowReactFrontend");
+
+            // Exception handling and JWT authentication
+            app.UseCoreIdentityModule();
 
             app.UseAuthorization();
 

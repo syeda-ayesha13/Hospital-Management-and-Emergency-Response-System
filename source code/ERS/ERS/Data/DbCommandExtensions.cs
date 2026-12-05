@@ -1,12 +1,17 @@
-﻿using System.Data;
+
+using System.Data;
 using System.Data.Common;
 using System.Text.Json;
 
 namespace ERS.Data;
 
+/// <summary>
+/// Shared ADO.NET parameter and data-reader helpers.
+/// </summary>
 public static class DbCommandExtensions
 {
-    public static void AddParameter(this DbCommand cmd, string name, DbType type, object? value)
+    public static void AddParameter(
+        this DbCommand cmd, string name, DbType type, object? value)
     {
         var p = cmd.CreateParameter();
         p.ParameterName = name;
@@ -18,6 +23,7 @@ public static class DbCommandExtensions
     public static void AddInt(this DbCommand cmd, string name, int? value) =>
         cmd.AddParameter(name, DbType.Int32, value);
 
+    /// <summary>Uses VARCHAR-compatible parameters for HMERS text columns.</summary>
     public static void AddText(this DbCommand cmd, string name, string? value) =>
         cmd.AddParameter(name, DbType.AnsiString, value);
 
@@ -27,11 +33,16 @@ public static class DbCommandExtensions
     public static void AddTime(this DbCommand cmd, string name, TimeOnly? value) =>
         cmd.AddParameter(name, DbType.Time, value?.ToTimeSpan());
 
+    /// <summary>Serializes IDs for SQL OPENJSON.</summary>
     public static void AddIdList(this DbCommand cmd, string name, IEnumerable<int> ids) =>
         cmd.AddParameter(name, DbType.String, JsonSerializer.Serialize(ids));
 
+    /// <summary>Escapes LIKE wildcards for literal matching.</summary>
     public static string LikeContains(string text) =>
-        "%" + text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_").Replace("[", @"\[") + "%";
+        "%" + text.Replace(@"\", @"\\")
+                  .Replace("%", @"\%")
+                  .Replace("_", @"\_")
+                  .Replace("[", @"\[") + "%";
 
     public static string? GetStringOrNull(this DbDataReader r, int i) =>
         r.IsDBNull(i) ? null : r.GetString(i);
