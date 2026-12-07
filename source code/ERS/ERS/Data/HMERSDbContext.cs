@@ -17,6 +17,8 @@ namespace ERS.Data
         public DbSet<EmergencyStatusHistory> EmergencyStatusHistories
         { get; set; }
 
+        public DbSet<AppointmentRecord> Appointments { get; set; }
+        public DbSet<MedicalRecordRecord> MedicalRecords { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -202,6 +204,50 @@ namespace ERS.Data
                 entity.HasOne<EmergencyRecord>()
                     .WithMany()
                     .HasForeignKey(e => e.EmergencyId);
+            });
+
+            modelBuilder.Entity<AppointmentRecord>(entity =>
+            {
+                entity.ToTable("Appointment");
+
+                entity.HasKey(a => a.AppointmentId);
+
+                entity.Property(a => a.AppointmentId)
+                    .HasColumnName("appointment_Id")
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(a => a.PatientId)
+                    .HasColumnName("patient_Id");
+
+                entity.Property(a => a.DoctorId)
+                    .HasColumnName("doct_Id");
+
+                entity.Property(a => a.Reason)
+                    .HasColumnName("reason")
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.Property(a => a.AppointmentDate)
+                    .HasColumnName("appointment_Date")
+                    .HasColumnType("date");
+
+                entity.Property(a => a.PaymentAmount)
+                    .HasColumnName("payment_amount");
+
+                entity.Property(a => a.ModeOfPayment)
+                    .HasColumnName("mode_of_payment")
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.Property(a => a.ModeOfAppointment)
+                    .HasColumnName("mode_of_appointment")
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(a => a.AppointmentStatus)
+                    .HasColumnName("appointment_status")
+                    .HasMaxLength(20)
+                    .IsRequired();
             });
 
 

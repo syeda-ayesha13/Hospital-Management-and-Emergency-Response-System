@@ -66,6 +66,14 @@ public sealed class ExceptionHandlingMiddleware
             {
                 Status = StatusCodes.Status401Unauthorized, Title = "Unauthorized.", Detail = u.Message, Instance = path
             },
+
+            ForbiddenException f => new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Forbidden.",
+                Detail = f.Message,
+                Instance = path
+            },
             _ => new ProblemDetails
             {
                 Status = StatusCodes.Status500InternalServerError,

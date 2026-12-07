@@ -41,7 +41,10 @@ namespace ERS
             // Patient integration
             builder.Services.AddScoped<IDbConnectionFactory, SqlConnectionFactory>();
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
+            builder.Services.AddScoped<IStaffRepository, StaffRepository>();
             builder.Services.AddScoped<EmergencyPatientService>();
+            builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 
             // Controllers and Swagger
             builder.Services.AddControllers();

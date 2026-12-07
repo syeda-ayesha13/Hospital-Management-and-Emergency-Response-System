@@ -20,6 +20,12 @@ public sealed class UnauthorizedException : Exception
     public UnauthorizedException(string message) : base(message) { }
 }
 
+/// <summary>Maps to 403 (insufficient permissions).</summary>
+public sealed class ForbiddenException : Exception
+{
+    public ForbiddenException(string message) : base(message) { }
+}
+
 /// <summary>Maps to 400 with a field -> messages map.</summary>
 public sealed class ValidationFailedException : Exception
 {
